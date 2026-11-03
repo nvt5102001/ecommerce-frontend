@@ -15,8 +15,6 @@ declare module "@mui/material/styles" {
   }
   interface PaletteOptions {
     tertiary?: PaletteOptions["primary"];
-  }
-  interface PaletteOptions {
     surfaceContainerLowest?: string;
     surfaceContainerLow?: string;
     surfaceContainer?: string;
@@ -26,73 +24,78 @@ declare module "@mui/material/styles" {
     surfaceBright?: string;
     outline?: string;
     outlineVariant?: string;
-    tertiary?: PaletteOptions["primary"];
   }
 }
 
 export const theme = createTheme({
   palette: {
     primary: {
-      main: "#785900",
+      main: "#92400e", // Mộc Mật Warm Honey
       contrastText: "#ffffff",
-      light: "#ffdf9e", // primary-fixed
-      dark: "#5b4300", // on-primary-fixed-variant
+      light: "#d97706",
+      dark: "#78350f",
     },
     secondary: {
-      main: "#77574d",
+      main: "#d97706",
       contrastText: "#ffffff",
     },
     tertiary: {
-      main: "#1b6d24",
+      main: "#15803d",
       contrastText: "#ffffff",
     },
     error: {
       main: "#ba1a1a",
     },
     background: {
-      default: "#fff9e6",
-      paper: "#fff9e6",
+      default: "#fdfbf7",
+      paper: "#ffffff",
     },
     text: {
-      primary: "#1e1c0e",
-      secondary: "#4f4632",
+      primary: "#1f1a16",
+      secondary: "#6b5a47",
     },
     surfaceContainerLowest: "#ffffff",
-    surfaceContainerLow: "#faf4dc",
-    surfaceContainer: "#f4eed6",
-    surfaceContainerHigh: "#eee8d1",
-    surfaceContainerHighest: "#e8e3cb",
-    surfaceDim: "#e0dac3",
-    surfaceBright: "#fff9e6",
-    outline: "#827660",
-    outlineVariant: "#d4c5ab",
-    divider: "#d4c5ab",
+    surfaceContainerLow: "#faf7f0",
+    surfaceContainer: "#f7f4ed",
+    surfaceContainerHigh: "#f2ece1",
+    surfaceContainerHighest: "#ebe3d5",
+    surfaceDim: "#e8dec9",
+    surfaceBright: "#fdfbf7",
+    outline: "#a89c8d",
+    outlineVariant: "#e8dec9",
+    divider: "#e8dec9",
   },
   typography: {
-    fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',
+    fontFamily: '"Plus Jakarta Sans", "Inter", "Roboto", sans-serif',
     h1: {
-      fontFamily: '"Be Vietnam Pro", sans-serif',
+      fontFamily: '"Playfair Display", Georgia, serif',
       fontWeight: 700,
+      color: "#1f1a16",
     },
     h2: {
-      fontFamily: '"Be Vietnam Pro", sans-serif',
+      fontFamily: '"Playfair Display", Georgia, serif',
       fontWeight: 700,
+      color: "#1f1a16",
     },
     h3: {
-      fontFamily: '"Be Vietnam Pro", sans-serif',
+      fontFamily: '"Playfair Display", Georgia, serif',
       fontWeight: 700,
+      color: "#1f1a16",
     },
     h4: {
-      fontFamily: '"Be Vietnam Pro", sans-serif',
+      fontFamily: '"Playfair Display", Georgia, serif',
       fontWeight: 700,
+      color: "#1f1a16",
     },
     h5: {
-      fontFamily: '"Be Vietnam Pro", sans-serif',
+      fontFamily: '"Playfair Display", Georgia, serif',
       fontWeight: 700,
+      color: "#1f1a16",
     },
     h6: {
-      fontFamily: '"Be Vietnam Pro", sans-serif',
+      fontFamily: '"Playfair Display", Georgia, serif',
       fontWeight: 700,
+      color: "#1f1a16",
     },
     button: {
       textTransform: "none",
@@ -100,13 +103,21 @@ export const theme = createTheme({
     },
   },
   shape: {
-    borderRadius: 8,
+    borderRadius: 12,
   },
   components: {
     MuiButton: {
       styleOverrides: {
         root: {
-          borderRadius: 8,
+          borderRadius: 10,
+        },
+      },
+    },
+    MuiCard: {
+      styleOverrides: {
+        root: {
+          borderRadius: 16,
+          borderColor: "#e8dec9",
         },
       },
     },

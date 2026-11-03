@@ -36,6 +36,7 @@ export interface User {
   name?: string;
   role?: string;
   phone?: string;
+  phone_number?: string;
 }
 
 export interface AuthResponse {
@@ -85,11 +86,25 @@ export interface UpdateCartPayload {
   [key: string]: unknown;
 }
 
+export interface Address {
+  id?: number;
+  user_id?: number;
+  recipient_name?: string;
+  phone?: string;
+  full_address?: string;
+  ward?: string;
+  province?: string;
+  is_default?: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface OrderAddress {
   id?: number;
   full_address?: string;
   ward?: string;
   province?: string;
+  is_default?: boolean;
 }
 
 export interface OrderPaymentMethod {
@@ -132,17 +147,20 @@ export interface Order {
   items?: OrderItem[];
   order_detail?: OrderDetail[];
   address?: OrderAddress;
+  users?: User;
   created_at?: string;
   createdAt?: string;
 }
 
 export interface CreateOrderPayload {
   items?: { product_id: number; quantity: number; price?: number }[];
+  address_id?: number;
   shipping_address?: string;
   recipient_name?: string;
   phone?: string;
   recipient_phone?: string;
   payment_method?: string;
+  is_default?: boolean;
   total?: number;
   [key: string]: unknown;
 }

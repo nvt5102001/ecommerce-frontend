@@ -41,6 +41,22 @@ import PersonIcon from "@mui/icons-material/Person";
 import LockResetIcon from "@mui/icons-material/LockReset";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
+import DashboardIcon from "@mui/icons-material/Dashboard";
+import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
+import InventoryIcon from "@mui/icons-material/Inventory";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import PeopleIcon from "@mui/icons-material/People";
+import EditIcon from "@mui/icons-material/Edit";
+import DeleteIcon from "@mui/icons-material/Delete";
+import SearchIcon from "@mui/icons-material/Search";
+import FilterListIcon from "@mui/icons-material/FilterList";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CancelIcon from "@mui/icons-material/Cancel";
+import HourglassEmptyIcon from "@mui/icons-material/HourglassEmpty";
+import StorefrontIcon from "@mui/icons-material/Storefront";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import SaveIcon from "@mui/icons-material/Save";
 
 export const Icon = {
   LocalPhoneIcon,
@@ -85,4 +101,20 @@ export const Icon = {
   ArrowBackIcon,
   LockResetIcon,
   ReceiptLongIcon,
+  DashboardIcon,
+  AdminPanelSettingsIcon,
+  InventoryIcon,
+  TrendingUpIcon,
+  AttachMoneyIcon,
+  PeopleIcon,
+  EditIcon,
+  DeleteIcon,
+  SearchIcon,
+  FilterListIcon,
+  CheckCircleIcon,
+  CancelIcon,
+  HourglassEmptyIcon,
+  StorefrontIcon,
+  RefreshIcon,
+  SaveIcon,
 };

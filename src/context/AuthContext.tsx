@@ -2,9 +2,17 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { authService, cartService } from "../services";
 import type { User, LoginPayload, RegisterPayload, AuthResponse } from "../services";
 
+export const ADMIN_EMAIL = "nvt5102001@gmail.com";
+
+export const isUserAdmin = (user?: User | null): boolean => {
+  if (!user || !user.email) return false;
+  return user.email.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
+};
+
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
+  isAdmin: boolean;
   cartCount: number;
   login: (payload: LoginPayload) => Promise<AuthResponse>;
   register: (payload: RegisterPayload) => Promise<AuthResponse>;
@@ -58,11 +66,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCartCount(0);
   };
 
+  const isAdmin = isUserAdmin(user);
+
   return (
     <AuthContext.Provider
       value={{
         user,
         isAuthenticated,
+        isAdmin,
         cartCount,
         login,
         register,

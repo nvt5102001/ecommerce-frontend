@@ -12,7 +12,7 @@ export const authService = {
       authService.setToken(data.token);
     }
     if (data.user) {
-      authService.setUser(data.user);
+      authService.setUser({ ...data.user, email: data.user.email || payload.email });
     } else {
       // Create minimal user object if not provided directly
       authService.setUser({ email: payload.email });

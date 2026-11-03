@@ -1,6 +1,4 @@
-import { API_URL } from "../configs/index.ts";
-import { Icon } from "../assets/icon";
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Box,
   Container,
@@ -11,706 +9,1215 @@ import {
   CardMedia,
   CardContent,
   Chip,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Snackbar,
+  Alert,
   IconButton,
-  TextField,
-  Avatar,
-  MenuItem,
+  Rating,
 } from "@mui/material";
-import banner1 from "../assets/images/banner-1.png";
-import { NavLink } from "react-router-dom";
+import {
+  Sparkles,
+  ArrowRight,
+  ShieldCheck,
+  Droplets,
+  Award,
+  CheckCircle2,
+  ShoppingBag,
+  Eye,
+  Heart,
+  Truck,
+  RotateCcw,
+  Compass,
+  Star,
+  X as CloseIcon,
+} from "lucide-react";
+import { NavLink, useNavigate } from "react-router-dom";
+import { productService, cartService } from "../services";
+import type { Product } from "../services";
+import { useAuth } from "../context/AuthContext";
+import matong from "../assets/images/products/matong.png";
 
-const testimonials = [
+// Fallback high quality Sơn Động artisanal products if DB is empty
+const DEFAULT_HONEY_PRODUCTS: Product[] = [
   {
-    name: "Chị Thu Hằng",
-    initials: "TH",
-    content:
-      "Mật ong rừng rất thơm, đúng chuẩn mật tự nhiên. Tôi hay dùng để pha trà mỗi sáng, cảm thấy sức khỏe cải thiện rõ rệt.",
+    id: 1,
+    name: "Mật Ong Hoa Rừng Tự Nhiên Sơn Động",
+    price: 320000,
+    unit: "Chai Thủy Tinh 500ml",
+    origin: "Đại ngàn Sơn Động",
+    description:
+      "Mật thu hoạch từ đa dạng các loài hoa rừng tự nhiên. Vị ngọt êm, hậu vị thanh, màu hổ phách đẹp mắt. Độ ẩm thấp, sánh đặc tự nhiên, giàu kháng thể và khoáng chất.",
+    image: "https://s3.evgcloud.net/dacsantuhuong/mat-ong-template-1.jpg",
+    stock: 48,
   },
   {
-    name: "Anh Minh",
-    initials: "AM",
-    content:
-      "Mì chũ ở đây sợi dai, không bị nát như mua ở siêu thị. Nhà mình bọn trẻ con rất thích ăn mì xào bằng mì chũ này.",
+    id: 2,
+    name: "Mật Ong Rừng Sơn Động Thượng Hạng (Chai 1000ml)",
+    price: 580000,
+    unit: "Chai Thủy Tinh 1000ml",
+    origin: "Rừng nguyên sinh Sơn Động",
+    description:
+      "Chắt chiu từ hoa rừng nở rộ mùa xuân, màu cánh gián tự nhiên, sánh quyện thơm nồng hương hoa dại, giữ trọn enzym sống bồi bổ sức khỏe toàn diện.",
+    image: matong,
+    stock: 35,
   },
   {
-    name: "Chị Phương Linh",
-    initials: "PL",
-    content:
-      "Đóng gói rất chuyên nghiệp và sang trọng, làm quà biếu đối tác cực kỳ hợp lý. Sẽ còn ủng hộ shop dài lâu.",
+    id: 3,
+    name: "Mật Ong Rừng Thô Còn Sáp (Bánh Sáp Ong Tươi)",
+    price: 450000,
+    unit: "Khối Bánh Tổ 800g",
+    origin: "Sơn Động (giáp ranh Bắc Giang - Bắc Ninh)",
+    description:
+      "Khối sáp mật cắt trực tiếp từ bánh tổ, giữ trọn mật tươi, phấn hoa và keo ong tự nhiên. Nhai trực tiếp miếng sáp để cảm nhận vị mật tan chảy đầu lưỡi, hỗ trợ sát khuẩn vòm họng cực tốt.",
+    image:
+      "https://images.unsplash.com/photo-1471943311424-646960669fbc?auto=format&fit=crop&w=1000&q=80",
+    stock: 20,
+  },
+  {
+    id: 4,
+    name: "Mật Ong Hoa Rừng Ngâm Đông Trùng & Sâm Quý",
+    price: 680000,
+    unit: "Hũ Thủy Tinh 500ml",
+    origin: "Sơn Động",
+    description:
+      "Sự kết hợp hoàn mỹ giữa mật ong rừng nguyên chất Sơn Động và đông trùng hạ thảo bổ dưỡng, vị ngọt thanh dịu nhẹ, tăng cường sức đề kháng bền vững.",
+    image:
+      "https://images.unsplash.com/photo-1558642452-9d2a7deb7f62?auto=format&fit=crop&w=1000&q=80",
+    stock: 25,
   },
 ];
 
-interface Product {
-  name: string;
-  price: string;
-  description: string;
-  image: { url: string }[];
-}
+export const HomePage: React.FC = () => {
+  const navigate = useNavigate();
+  const { isAuthenticated, refreshCartCount } = useAuth();
 
-
-export const HomePage = () => {
   const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [volumeSelection, setVolumeSelection] = useState<"500ml" | "1000ml">(
+    "500ml",
+  );
+  const [toast, setToast] = useState<{
+    open: boolean;
+    message: string;
+    severity: "success" | "error";
+  }>({
+    open: false,
+    message: "",
+    severity: "success",
+  });
+
   useEffect(() => {
-    fetch(`${API_URL}/products`)
-      .then((res) => res.json())
-      .then((data) => setProducts(data));
+    const fetchProducts = async () => {
+      setLoading(true);
+      try {
+        const data = await productService.getProducts();
+        if (Array.isArray(data) && data.length > 0) {
+          setProducts(data);
+        } else {
+          setProducts(DEFAULT_HONEY_PRODUCTS);
+        }
+      } catch (err) {
+        console.warn("Using default honey products:", err);
+        setProducts(DEFAULT_HONEY_PRODUCTS);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchProducts();
   }, []);
 
+  const formatPrice = (val?: number | string) => {
+    if (!val) return "0đ";
+    const num = typeof val === "number" ? val : parseFloat(val);
+    return isNaN(num) ? "0đ" : `${num.toLocaleString("vi-VN")}đ`;
+  };
+
+  const handleAddToCart = async (product: Product, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    if (!isAuthenticated) {
+      setToast({
+        open: true,
+        message: "Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng.",
+        severity: "error",
+      });
+      navigate("/auth/login");
+      return;
+    }
+
+    try {
+      const pId = product.product_id || product.id || 1;
+      await cartService.addToCart({ productId: Number(pId), quantity: 1 });
+      await refreshCartCount();
+      setToast({
+        open: true,
+        message: `Đã thêm "${product.name || product.title}" vào giỏ hàng!`,
+        severity: "success",
+      });
+      if (selectedProduct) setSelectedProduct(null);
+    } catch {
+      setToast({
+        open: true,
+        message: "Có lỗi xảy ra khi thêm vào giỏ hàng.",
+        severity: "error",
+      });
+    }
+  };
+
   return (
-    <main>
+    <Box sx={{ bgcolor: "#FDFBF7", minHeight: "100vh" }}>
+      {/* =========================================================================
+          1. HERO SECTION: Giọt Mật Tinh Túy Từ Đại Ngàn Sơn Động
+      ========================================================================= */}
       <Box
+        className="bg-honeycomb-pattern"
         sx={{
-          pt: { xs: "120px", md: "160px" },
-          pb: { xs: 12, md: 18 },
+          pt: { xs: 6, md: 10 },
+          pb: { xs: 10, md: 14 },
+          borderBottom: "1px solid #E8DEC9",
           position: "relative",
           overflow: "hidden",
-          bgcolor: "background.default",
-          minHeight: { xs: "600px", md: "85vh" },
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
         }}
       >
-        {/* Background Image with Ken Burns Effect */}
-        <Box
-          sx={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            width: "100%",
-            height: "100%",
-            zIndex: 0,
-            overflow: "hidden",
-            "&::after": {
-              content: '""',
-              position: "absolute",
-              top: 0,
-              left: 0,
-              width: "100%",
-              height: "100%",
-              background:
-                "linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0.3) 100%)",
-              zIndex: 1,
-            },
-          }}
-        >
-          <Box
-            component="img"
-            src={banner1}
-            alt="Hero Background"
-            sx={{
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
-              animation: "kenBurns 20s infinite alternate ease-in-out",
-              "@keyframes kenBurns": {
-                "0%": { transform: "scale(1)" },
-                "100%": { transform: "scale(1.1)" },
-              },
-            }}
-          />
-        </Box>
-
-        {/* Glassmorphism Content Card */}
-        <Container maxWidth="lg" sx={{ position: "relative", zIndex: 2 }}>
-          <Box
-            sx={{
-              textAlign: "center",
-              p: { xs: 4, md: 6 },
-              borderRadius: 8,
-              backdropFilter: "blur(12px)",
-              bgcolor: "rgba(255, 255, 255, 0.4)",
-              border: "1px solid rgba(255, 255, 255, 0.6)",
-              boxShadow: "0 20px 40px rgba(0,0,0,0.05)",
-              animation: "fadeInUp 1s ease-out",
-              "@keyframes fadeInUp": {
-                "0%": { opacity: 0, transform: "translateY(30px)" },
-                "100%": { opacity: 1, transform: "translateY(0)" },
-              },
-            }}
-          >
-            <Chip
-              label="TINH HOA ĐẤT VIỆT"
-              sx={{
-                bgcolor: "tertiary.main",
-                color: "white",
-                fontWeight: 800,
-                letterSpacing: "0.2em",
-                mb: 4,
-                px: 2,
-                fontSize: "0.8rem",
-                boxShadow: "0 4px 12px rgba(27, 109, 36, 0.2)",
-              }}
-            />
-
-            <Typography
-              variant="h1"
-              sx={{
-                fontSize: { xs: "2.8rem", md: "4.5rem" },
-                mb: 3,
-                color: "text.primary",
-                fontWeight: 900,
-                lineHeight: 1.1,
-                textShadow: "0 2px 4px rgba(0,0,0,0.05)",
-              }}
-            >
-              Đặc sản thiên nhiên
-              <br />
+        <Container maxWidth="xl">
+          <Grid container spacing={{ xs: 6, lg: 8 }} alignItems="center">
+            {/* Left Narrative Column */}
+            <Grid size={{ xs: 12, lg: 7 }}>
               <Box
-                component="span"
-                sx={{
-                  color: "primary.main",
-                  fontStyle: "italic",
-                  position: "relative",
-                }}
+                sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}
               >
-                Mật ong & Mì Chũ sạch
+                <Box
+                  sx={{
+                    p: 0.6,
+                    bgcolor: "#FEF3C7",
+                    borderRadius: 1.5,
+                    color: "#D97706",
+                    display: "flex",
+                  }}
+                >
+                  <Sparkles size={16} />
+                </Box>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    fontWeight: 800,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.1em",
+                    color: "#92400E",
+                  }}
+                >
+                  Tư Hường Food • Tinh Hoa Đại Ngàn Sơn Động
+                </Typography>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: "#8E8272",
+                    display: { xs: "none", sm: "inline" },
+                  }}
+                >
+                  • Vụ Mật Tự Nhiên
+                </Typography>
               </Box>
-            </Typography>
 
-            <Typography
-              variant="body1"
-              sx={{
-                color: "text.secondary",
-                mb: 6,
-                fontSize: { xs: "1.1rem", md: "1.3rem" },
-                fontWeight: 500,
-                maxWidth: "650px",
-                mx: "auto",
-                lineHeight: 1.6,
-              }}
-            >
-              Tinh hoa từ thiên nhiên, an toàn cho mọi gia đình. Mang hương vị
-              truyền thống từ Bắc Giang đến gian bếp hiện đại của bạn.
-            </Typography>
-
-            <Box
-              sx={{
-                display: "flex",
-                gap: 3,
-                justifyContent: "center",
-                flexDirection: { xs: "column", sm: "row" },
-              }}
-            >
-              <Button
-                component={NavLink}
-                to="/products"
-                variant="contained"
-                size="large"
-                className="honey-gradient"
-                endIcon={<Icon.ArrowForwardIcon />}
+              <Typography
+                variant="h1"
+                className="font-serif"
                 sx={{
-                  px: 5,
-                  py: 2,
-                  fontSize: "1.1rem",
-                  borderRadius: "50px",
-                  boxShadow: "0 10px 20px rgba(120, 89, 0, 0.2)",
-                  transition: "all 0.3s ease",
-                  "&:hover": {
-                    transform: "translateY(-3px)",
-                    boxShadow: "0 15px 30px rgba(120, 89, 0, 0.3)",
-                  },
+                  fontSize: { xs: "2.35rem", sm: "3.2rem", md: "4rem" },
+                  fontWeight: 800,
+                  color: "#1F1A16",
+                  lineHeight: 1.15,
+                  letterSpacing: "-0.02em",
+                  mb: 3,
                 }}
               >
-                Mua ngay
-              </Button>
-              <Button
-                variant="outlined"
-                size="large"
+                Giọt Mật Tinh Túy Từ Đại Ngàn Sơn Động
+              </Typography>
+
+              <Typography
+                variant="body1"
                 sx={{
-                  px: 5,
-                  py: 2,
-                  fontSize: "1.1rem",
-                  borderRadius: "50px",
-                  bgcolor: "transparent",
-                  borderColor: "primary.main",
-                  color: "primary.main",
-                  borderWidth: "2px",
-                  fontWeight: 700,
-                  transition: "all 0.3s ease",
-                  "&:hover": {
-                    bgcolor: "primary.main",
-                    color: "white",
-                    borderWidth: "2px",
-                    transform: "translateY(-3px)",
-                  },
+                  fontSize: { xs: "1rem", md: "1.15rem" },
+                  color: "#4A3E31",
+                  lineHeight: 1.7,
+                  mb: 4,
+                  maxWidth: 620,
                 }}
               >
-                Khám phá thêm
-              </Button>
-            </Box>
-          </Box>
+                100% nguyên chất, thu hoạch tự nhiên từ vùng rừng nguyên sinh
+                đại ngàn. Hương vị sánh đậm, ngọt thanh chuẩn vị truyền thống
+                vùng Kinh Bắc.
+              </Typography>
+
+              {/* Action CTA Buttons */}
+              <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap", mb: 5 }}>
+                <Button
+                  component={NavLink}
+                  to="/products"
+                  variant="contained"
+                  size="large"
+                  endIcon={<ArrowRight size={18} />}
+                  sx={{
+                    bgcolor: "#92400E",
+                    color: "#ffffff",
+                    fontWeight: 800,
+                    px: 3.5,
+                    py: 1.6,
+                    borderRadius: 2.5,
+                    textTransform: "uppercase",
+                    fontSize: "0.85rem",
+                    letterSpacing: "0.05em",
+                    boxShadow: "0 6px 20px rgba(146, 64, 14, 0.28)",
+                    "&:hover": {
+                      bgcolor: "#78350F",
+                      transform: "translateY(-1px)",
+                    },
+                    transition: "all 0.2s",
+                  }}
+                >
+                  Khám Phá Sản Phẩm
+                </Button>
+
+                <Button
+                  component={NavLink}
+                  to="/products"
+                  variant="outlined"
+                  size="large"
+                  sx={{
+                    borderColor: "#D9C4A6",
+                    color: "#1F1A16",
+                    fontWeight: 700,
+                    px: 3.5,
+                    py: 1.6,
+                    borderRadius: 2.5,
+                    textTransform: "uppercase",
+                    fontSize: "0.85rem",
+                    bgcolor: "#ffffff",
+                    "&:hover": { bgcolor: "#FAF7F0", borderColor: "#92400E" },
+                    transition: "all 0.2s",
+                  }}
+                >
+                  Đặt Hàng Ngay
+                </Button>
+              </Box>
+
+              {/* Trust Badges Strip */}
+              <Box
+                sx={{
+                  pt: 3.5,
+                  borderTop: "1px solid #E8DEC9",
+                  display: "grid",
+                  gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
+                  gap: 3,
+                }}
+              >
+                <Box>
+                  <Typography
+                    variant="h5"
+                    className="font-serif"
+                    sx={{ fontWeight: 800, color: "#92400E" }}
+                  >
+                    100%
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{ color: "#6B5A47", fontWeight: 600 }}
+                  >
+                    Không pha tạp chất, mật quay thô
+                  </Typography>
+                </Box>
+
+                <Box>
+                  <Typography
+                    variant="h5"
+                    className="font-serif"
+                    sx={{ fontWeight: 800, color: "#92400E" }}
+                  >
+                    &lt; 18.5%
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{ color: "#6B5A47", fontWeight: 600 }}
+                  >
+                    Thủy phần chuẩn, sánh đặc tự nhiên
+                  </Typography>
+                </Box>
+
+                <Box>
+                  <Typography
+                    variant="h5"
+                    className="font-serif"
+                    sx={{ fontWeight: 800, color: "#92400E" }}
+                  >
+                    200%
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{ color: "#6B5A47", fontWeight: 600 }}
+                  >
+                    Bồi thường nếu phát hiện mật giả
+                  </Typography>
+                </Box>
+              </Box>
+            </Grid>
+
+            {/* Right Visual Image Column with Floating Spec Badge */}
+            <Grid size={{ xs: 12, lg: 5 }}>
+              <Box
+                sx={{
+                  position: "relative",
+                  mx: "auto",
+                  maxWidth: { xs: 450, lg: "none" },
+                }}
+              >
+                <Box
+                  sx={{
+                    borderRadius: 5,
+                    overflow: "hidden",
+                    border: "4px solid #ffffff",
+                    boxShadow: "0 24px 48px rgba(146, 64, 14, 0.12)",
+                    aspectRatio: "1/1",
+                    bgcolor: "#FAF7F0",
+                  }}
+                >
+                  <Box
+                    component="img"
+                    src="https://s3.evgcloud.net/dacsantuhuong/mat-ong-template-1.jpg"
+                    alt="Mật ong rừng Sơn Động Tư Hường Food"
+                    sx={{ width: "100%", height: "100%", objectFit: "cover" }}
+                  />
+                </Box>
+
+                {/* Floating Authenticity Badge */}
+                <Box
+                  sx={{
+                    position: "absolute",
+                    bottom: { xs: -20, sm: -24 },
+                    left: { xs: -10, sm: -20 },
+                    bgcolor: "rgba(255, 255, 255, 0.95)",
+                    backdropFilter: "blur(12px)",
+                    p: 2.5,
+                    borderRadius: 3.5,
+                    border: "1px solid #E8DEC9",
+                    boxShadow: "0 12px 32px rgba(31, 26, 22, 0.1)",
+                    maxWidth: 290,
+                  }}
+                >
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 1,
+                      mb: 0.5,
+                    }}
+                  >
+                    <Award size={18} color="#D97706" />
+                    <Typography
+                      variant="subtitle2"
+                      sx={{ fontWeight: 800, color: "#1F1A16" }}
+                    >
+                      Mật Hoa Rừng Sơn Động
+                    </Typography>
+                  </Box>
+                  <Typography
+                    variant="caption"
+                    sx={{ color: "#6B5A47", lineHeight: 1.4, display: "block" }}
+                  >
+                    Vị ngọt thanh dịu nhẹ, sánh vàng óng ả chắt lọc từ đại ngàn
+                    Kinh Bắc.
+                  </Typography>
+                  <Box
+                    sx={{
+                      mt: 1,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 0.5,
+                      color: "#92400E",
+                    }}
+                  >
+                    <CheckCircle2 size={13} color="#15803D" />
+                    <Typography
+                      variant="caption"
+                      sx={{ fontWeight: 700, fontSize: "0.72rem" }}
+                    >
+                      OCOP Đạt Chuẩn Xuất Khẩu
+                    </Typography>
+                  </Box>
+                </Box>
+              </Box>
+            </Grid>
+          </Grid>
         </Container>
       </Box>
 
-      {/* Benefits Bento Grid */}
-      <Container maxWidth="xl" sx={{ py: 12 }}>
-        <Grid container spacing={3}>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <Box
+      {/* =========================================================================
+          2. SECTION: GIÁ TRỊ CỐT LÕI (VALUE PROPOSITION)
+      ========================================================================= */}
+      <Box
+        sx={{
+          py: { xs: 10, md: 14 },
+          bgcolor: "#FAF7F0",
+          borderBottom: "1px solid #E8DEC9",
+        }}
+      >
+        <Container maxWidth="xl">
+          <Box sx={{ textAlign: "center", maxWidth: 720, mx: "auto", mb: 8 }}>
+            <Typography
+              variant="caption"
               sx={{
-                bgcolor: "surfaceContainerLow",
-                p: 5,
-                borderRadius: 6,
-                height: "100%",
-                display: "flex",
-                flexDirection: "column",
+                fontWeight: 800,
+                textTransform: "uppercase",
+                letterSpacing: "0.1em",
+                color: "#92400E",
+                display: "block",
+                mb: 1,
               }}
             >
-              <Icon.EcoIcon
-                sx={{ color: "primary.main", fontSize: 40, mb: 4 }}
-              />
-              <Box sx={{ mt: "auto" }}>
-                <Typography variant="h4" sx={{ mb: 2 }}>
-                  100% tự nhiên
-                </Typography>
-                <Typography variant="body1" sx={{ color: "text.secondary" }}>
-                  Sản phẩm hoàn toàn từ thiên nhiên, không pha tạp, giữ trọn
-                  dưỡng chất tinh khiết nhất.
-                </Typography>
-              </Box>
-            </Box>
-          </Grid>
-          <Grid size={{ xs: 12, md: 3 }}>
-            <Box
-              sx={{
-                bgcolor: "rgba(27, 109, 36, 0.1)",
-                p: 5,
-                borderRadius: 6,
-                height: "100%",
-                display: "flex",
-                flexDirection: "column",
-              }}
+              Giá Trị Cốt Lõi
+            </Typography>
+            <Typography
+              variant="h3"
+              className="font-serif"
+              sx={{ fontWeight: 800, color: "#1F1A16", mb: 2 }}
             >
-              <Icon.VerifiedUserIcon
-                sx={{ color: "tertiary.main", fontSize: 40, mb: 4 }}
-              />
-              <Box sx={{ mt: "auto" }}>
-                <Typography variant="h5" sx={{ mb: 2 }}>
-                  Không chất bảo quản
-                </Typography>
-                <Typography variant="body2" sx={{ color: "text.secondary" }}>
-                  Quy trình đóng gói truyền thống, đảm bảo vệ sinh an toàn thực
-                  phẩm.
-                </Typography>
-              </Box>
-            </Box>
-          </Grid>
-          <Grid size={{ xs: 12, md: 3 }}>
-            <Box
-              sx={{
-                bgcolor: "rgba(255, 223, 158, 0.2)",
-                p: 5,
-                borderRadius: 6,
-                height: "100%",
-                display: "flex",
-                flexDirection: "column",
-              }}
+              Vì Sao Mật Ong Sơn Động Được Tin Yêu?
+            </Typography>
+            <Typography
+              variant="body1"
+              sx={{ color: "#6B5A47", lineHeight: 1.7 }}
             >
-              <Icon.LocalShippingIcon
-                sx={{ color: "primary.main", fontSize: 40, mb: 4 }}
-              />
-              <Box sx={{ mt: "auto" }}>
-                <Typography variant="h5" sx={{ mb: 2 }}>
-                  Giao hàng toàn quốc
-                </Typography>
-                <Typography variant="body2" sx={{ color: "text.secondary" }}>
-                  Vận chuyển nhanh chóng, đóng gói cẩn thận đến tận tay khách
-                  hàng.
-                </Typography>
-              </Box>
-            </Box>
-          </Grid>
-          <Grid size={{ xs: 12 }} sx={{ py: 10 }}>
-            <Box
-              sx={{
-                bgcolor: "surfaceContainerHighest",
-                p: { xs: 5, md: 8 },
-                borderRadius: 6,
-                display: "flex",
-                flexDirection: { xs: "column", md: "row" },
-                alignItems: "center",
-                gap: 6,
-              }}
-            >
-              <Box sx={{ flex: 1 }}>
-                <Icon.AgricultureIcon
-                  sx={{ color: "primary.main", fontSize: 40, mb: 3 }}
-                />
-                <Typography variant="h4" sx={{ mb: 2 }}>
-                  Trực tiếp từ nhà nông
-                </Typography>
-                <Typography variant="body1" sx={{ color: "text.secondary" }}>
-                  Chúng tôi kết nối trực tiếp với những người nông dân tại Bắc
-                  Giang để mang đến giá trị thực và chất lượng tốt nhất.
-                </Typography>
-              </Box>
+              Chúng tôi luôn giữ trọn vẹn sự thuần khiết từ tổ ong nơi đại ngàn
+              hoang sơ đến từng gian bếp gia đình bạn.
+            </Typography>
+          </Box>
+
+          <Grid container spacing={4}>
+            {/* Value 1 */}
+            <Grid size={{ xs: 12, md: 4 }}>
               <Box
                 sx={{
-                  width: { xs: "100%", md: 300 },
-                  height: 240,
+                  bgcolor: "#ffffff",
+                  p: { xs: 3.5, sm: 4.5 },
                   borderRadius: 4,
-                  overflow: "hidden",
-                  boxShadow: "0 10px 30px rgba(0,0,0,0.1)",
+                  border: "1px solid #E8DEC9",
+                  height: "100%",
+                  transition: "all 0.3s",
+                  "&:hover": {
+                    transform: "translateY(-4px)",
+                    boxShadow: "0 12px 30px rgba(146, 64, 14, 0.08)",
+                    borderColor: "#D97706",
+                  },
                 }}
               >
-                <img
-                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuA2yd5p-pPMVzfYdIgVF8z1H1yr06Sc4YIto6kciR9Y83hjTHv4Jf7zaUUi6_ryq3J6ReORX3dAoRiiKeSGGQ-D_zpJtFj2O1Is2qaz7KEG4u1_n5QfiwNcddNEfrtrutHtVr6LulfcDQ_LE0UwCI54or55OJqVTb8Xl1Q4syU9aiA275fzlIWRrHaMrsuugNYf1E2KkuwXf0DPpEQYOxksXItbUnPb56XoCGpiHzkmD0wM8CWMgZUlAt_1uAqbfSiPTulNj_3yjNk"
-                  alt="Farming"
-                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                />
+                <Box
+                  sx={{
+                    width: 56,
+                    height: 56,
+                    borderRadius: 3,
+                    bgcolor: "#FEF3C7",
+                    color: "#D97706",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    mb: 3,
+                  }}
+                >
+                  <Compass size={28} />
+                </Box>
+                <Typography
+                  variant="h5"
+                  className="font-serif"
+                  sx={{ fontWeight: 800, color: "#1F1A16", mb: 1.5 }}
+                >
+                  Chuẩn Nguồn Gốc
+                </Typography>
+                <Typography
+                  variant="body2"
+                  sx={{ color: "#6B5A47", lineHeight: 1.8 }}
+                >
+                  Thu hoạch trực tiếp từ các cánh rừng tự nhiên Sơn Động, nơi
+                  thảm thực vật phong phú, hoa rừng đa dạng nở quanh năm.
+                </Typography>
               </Box>
-            </Box>
-          </Grid>
-        </Grid>
-      </Container>
+            </Grid>
 
-      {/* Product Section */}
-      <Box id="products" sx={{ bgcolor: "surfaceContainerLow", py: 12 }}>
+            {/* Value 2 */}
+            <Grid size={{ xs: 12, md: 4 }}>
+              <Box
+                sx={{
+                  bgcolor: "#ffffff",
+                  p: { xs: 3.5, sm: 4.5 },
+                  borderRadius: 4,
+                  border: "1px solid #E8DEC9",
+                  height: "100%",
+                  transition: "all 0.3s",
+                  "&:hover": {
+                    transform: "translateY(-4px)",
+                    boxShadow: "0 12px 30px rgba(146, 64, 14, 0.08)",
+                    borderColor: "#D97706",
+                  },
+                }}
+              >
+                <Box
+                  sx={{
+                    width: 56,
+                    height: 56,
+                    borderRadius: 3,
+                    bgcolor: "#FEF3C7",
+                    color: "#D97706",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    mb: 3,
+                  }}
+                >
+                  <Droplets size={28} />
+                </Box>
+                <Typography
+                  variant="h5"
+                  className="font-serif"
+                  sx={{ fontWeight: 800, color: "#1F1A16", mb: 1.5 }}
+                >
+                  Nguyên Chất 100%
+                </Typography>
+                <Typography
+                  variant="body2"
+                  sx={{ color: "#6B5A47", lineHeight: 1.8 }}
+                >
+                  Mật quay thô tự nhiên, không nấu chín công nghiệp, bảo toàn
+                  lượng vi chất dinh dưỡng và phấn hoa có sẵn.
+                </Typography>
+              </Box>
+            </Grid>
+
+            {/* Value 3 */}
+            <Grid size={{ xs: 12, md: 4 }}>
+              <Box
+                sx={{
+                  bgcolor: "#ffffff",
+                  p: { xs: 3.5, sm: 4.5 },
+                  borderRadius: 4,
+                  border: "1px solid #E8DEC9",
+                  height: "100%",
+                  transition: "all 0.3s",
+                  "&:hover": {
+                    transform: "translateY(-4px)",
+                    boxShadow: "0 12px 30px rgba(146, 64, 14, 0.08)",
+                    borderColor: "#D97706",
+                  },
+                }}
+              >
+                <Box
+                  sx={{
+                    width: 56,
+                    height: 56,
+                    borderRadius: 3,
+                    bgcolor: "#FEF3C7",
+                    color: "#D97706",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    mb: 3,
+                  }}
+                >
+                  <Sparkles size={28} />
+                </Box>
+                <Typography
+                  variant="h5"
+                  className="font-serif"
+                  sx={{ fontWeight: 800, color: "#1F1A16", mb: 1.5 }}
+                >
+                  Đậm Đà Hương Rừng
+                </Typography>
+                <Typography
+                  variant="body2"
+                  sx={{ color: "#6B5A47", lineHeight: 1.8 }}
+                >
+                  Màu sắc vàng óng đến cánh gián tự nhiên, hương thơm dịu nhẹ
+                  thoang thoảng của cỏ cây hoa lá hoang dã.
+                </Typography>
+              </Box>
+            </Grid>
+          </Grid>
+        </Container>
+      </Box>
+
+      {/* =========================================================================
+          3. SECTION: SẢN PHẨM NỔI BẬT (FEATURED PRODUCTS)
+      ========================================================================= */}
+      <Box sx={{ py: { xs: 10, md: 14 } }}>
         <Container maxWidth="xl">
           <Box
             sx={{
               display: "flex",
               justifyContent: "space-between",
               alignItems: "flex-end",
-              mb: 8,
+              mb: 6,
+              flexWrap: "wrap",
+              gap: 2,
             }}
           >
-            <Box sx={{ maxWidth: 600 }}>
-              <Typography variant="h3" sx={{ mb: 2 }}>
-                Danh mục sản phẩm
+            <Box>
+              <Typography
+                variant="caption"
+                sx={{
+                  fontWeight: 800,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.1em",
+                  color: "#92400E",
+                  display: "block",
+                  mb: 1,
+                }}
+              >
+                Đặc Sản Tuyển Chọn
               </Typography>
-              <Typography variant="body1" sx={{ color: "text.secondary" }}>
-                Những thức quà tinh túy từ làng quê Việt Nam, được chọn lọc và
-                đóng gói với sự tỉ mỉ cao nhất.
+              <Typography
+                variant="h3"
+                className="font-serif"
+                sx={{ fontWeight: 800, color: "#1F1A16" }}
+              >
+                Sản Phẩm Mật Ong Rừng Bán Chạy
               </Typography>
             </Box>
-            <Box sx={{ display: "flex", gap: 1 }}>
-              <IconButton sx={{ bgcolor: "surfaceContainerHighest" }}>
-                <Icon.ChevronLeftIcon />
-              </IconButton>
-              <IconButton sx={{ bgcolor: "surfaceContainerHighest" }}>
-                <Icon.ChevronRightIcon />
-              </IconButton>
-            </Box>
+
+            <Button
+              component={NavLink}
+              to="/products"
+              endIcon={<ArrowRight size={16} />}
+              sx={{
+                fontWeight: 700,
+                color: "#92400E",
+                textTransform: "none",
+                fontSize: "0.95rem",
+              }}
+            >
+              Xem tất cả ({products.length}) đặc sản
+            </Button>
           </Box>
 
           <Grid container spacing={4}>
-            {products.map((product, index) => (
-              <Grid key={index} size={{ xs: 12, sm: 6, lg: 3 }}>
-                <Card
-                  sx={{
-                    borderRadius: 4,
-                    overflow: "hidden",
-                    boxShadow: "none",
-                    bgcolor: "surfaceContainerLowest",
-                    transition: "transform 0.3s",
-                    "&:hover": { transform: "translateY(-8px)" },
-                  }}
-                >
-                  <Box sx={{ position: "relative" }}>
-                    <CardMedia
-                      component="img"
-                      height="280"
-                      image={product.image[0]?.url}
-                      alt={product.name}
-                    />
-                    {/* {product.tag && (
-                      <Chip
-                        label={product.tag}
-                        size="small"
-                        sx={{
-                          position: "absolute",
-                          top: 16,
-                          left: 16,
-                          bgcolor: "tertiary.light",
-                          color: "tertiary.contrastText",
-                          fontWeight: 700,
-                          fontSize: "10px",
-                        }}
-                      />
-                    )} */}
-                  </Box>
-                  <CardContent sx={{ p: 3 }}>
-                    <Typography variant="h6" sx={{ mb: 1 }}>
-                      {product.name}
-                    </Typography>
-                    <Typography
-                      variant="body2"
+            {products.slice(0, 4).map((p) => {
+              const pId = p.product_id || p.id;
+              const title = p.name || p.title || "Mật Ong Rừng Sơn Động";
+              const img = typeof p.image === "string" ? p.image : matong;
+
+              return (
+                <Grid key={pId} size={{ xs: 12, sm: 6, lg: 3 }}>
+                  <Card
+                    elevation={0}
+                    className="product-card"
+                    sx={{
+                      borderRadius: 4,
+                      bgcolor: "#ffffff",
+                      height: "100%",
+                      display: "flex",
+                      flexDirection: "column",
+                      justifyContent: "space-between",
+                      overflow: "hidden",
+                    }}
+                  >
+                    <Box
                       sx={{
-                        color: "text.secondary",
-                        mb: 3,
-                        lineClamp: 2,
-                        display: "-webkit-box",
-                        WebkitBoxOrient: "vertical",
+                        position: "relative",
+                        bgcolor: "#FAF7F0",
                         overflow: "hidden",
                       }}
                     >
-                      {product.description}
-                    </Typography>
-                    <Box
-                      sx={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                      }}
-                    >
-                      <Typography
-                        variant="h6"
-                        sx={{ color: "primary.main", fontWeight: 700 }}
-                      >
-                        {product.price}
-                      </Typography>
-                      <IconButton
+                      <CardMedia
+                        component="img"
+                        image={img}
+                        alt={title}
+                        onError={(e: any) => {
+                          e.currentTarget.src = matong;
+                        }}
+                        sx={{
+                          height: 250,
+                          objectFit: "cover",
+                          transition: "transform 0.4s",
+                          "&:hover": { transform: "scale(1.05)" },
+                        }}
+                      />
+                      <Chip
+                        label="100% Nguyên chất"
                         size="small"
                         sx={{
-                          bgcolor: "surfaceContainerHighest",
-                          "&:hover": {
-                            bgcolor: "primary.main",
-                            color: "white",
-                          },
+                          position: "absolute",
+                          top: 12,
+                          left: 12,
+                          bgcolor: "rgba(255,255,255,0.9)",
+                          backdropFilter: "blur(4px)",
+                          fontWeight: 700,
+                          fontSize: "0.7rem",
+                          color: "#92400E",
                         }}
-                      >
-                        <Icon.AddShoppingCartIcon fontSize="small" />
-                      </IconButton>
+                      />
                     </Box>
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
+
+                    <CardContent
+                      sx={{
+                        p: 3,
+                        flexGrow: 1,
+                        display: "flex",
+                        flexDirection: "column",
+                        justifyContent: "space-between",
+                      }}
+                    >
+                      <Box>
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            color: "#8E8272",
+                            fontWeight: 600,
+                            display: "block",
+                            mb: 0.5,
+                          }}
+                        >
+                          {p.origin || "Sơn Động"} •{" "}
+                          {p.unit || "Chai thủy tinh"}
+                        </Typography>
+                        <Typography
+                          variant="h6"
+                          className="font-serif"
+                          sx={{
+                            fontWeight: 700,
+                            color: "#1F1A16",
+                            mb: 1,
+                            fontSize: "1.1rem",
+                            lineHeight: 1.35,
+                            minHeight: 46,
+                          }}
+                        >
+                          {title}
+                        </Typography>
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            color: "#6B5A47",
+                            fontSize: "0.85rem",
+                            mb: 2,
+                            lineClamp: 2,
+                            display: "-webkit-box",
+                            WebkitBoxOrient: "vertical",
+                            overflow: "hidden",
+                          }}
+                        >
+                          {p.description ||
+                            "Hương vị mật ong tự nhiên, ngọt thanh chuẩn vị truyền thống."}
+                        </Typography>
+                      </Box>
+
+                      <Box>
+                        <Box
+                          sx={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "baseline",
+                            mb: 2,
+                          }}
+                        >
+                          <Typography
+                            variant="h6"
+                            sx={{ fontWeight: 800, color: "#92400E" }}
+                          >
+                            {formatPrice(p.price)}
+                          </Typography>
+                          <Typography
+                            variant="caption"
+                            sx={{ color: "#15803D", fontWeight: 700 }}
+                          >
+                            Còn hàng
+                          </Typography>
+                        </Box>
+
+                        <Box sx={{ display: "flex", gap: 1 }}>
+                          <Button
+                            fullWidth
+                            variant="contained"
+                            startIcon={<ShoppingBag size={16} />}
+                            onClick={(e) => handleAddToCart(p, e)}
+                            sx={{
+                              bgcolor: "#92400E",
+                              color: "#fff",
+                              fontWeight: 700,
+                              borderRadius: 2,
+                              py: 1,
+                              "&:hover": { bgcolor: "#78350F" },
+                            }}
+                          >
+                            Chọn Mua
+                          </Button>
+                          <IconButton
+                            onClick={() => setSelectedProduct(p)}
+                            sx={{
+                              border: "1px solid #E8DEC9",
+                              borderRadius: 2,
+                              color: "#92400E",
+                              "&:hover": { bgcolor: "#FAF7F0" },
+                            }}
+                          >
+                            <Eye size={18} />
+                          </IconButton>
+                        </Box>
+                      </Box>
+                    </CardContent>
+                  </Card>
+                </Grid>
+              );
+            })}
           </Grid>
         </Container>
       </Box>
 
-      {/* About Section */}
-      <Container id="about" maxWidth="xl" sx={{ py: 15 }}>
-        <Grid container spacing={10} alignItems="center">
-          <Grid size={{ xs: 12, md: 6 }}>
-            <Box sx={{ position: "relative" }}>
-              <Box
-                sx={{
-                  borderRadius: 8,
-                  overflow: "hidden",
-                  boxShadow: "0 30px 60px rgba(120, 89, 0, 0.15)",
-                }}
-              >
-                <img
-                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuBCqbHl2TkA8mnyPKzhrWYYzjdpB5FvQKcxKWmko5exA0Cj77Kq_L2iT85RSQI6fBK5JIIQ4IbEVxeeKraR8rXe-ybrhlD64t0bwyMT387qODtPClCKLoytlxDiHyXriX5Ln09vQv4Hb516aa_PMFZw9RJXRgkrCjYy_NbBxky_Q2buYeEZjgdf72cegA4GWdLphKzN4on2_lfIZqcy7v1fFKv4RCHqYWxFmhlzfF71Zlu9lWtfRtE-UJdyBf7MCAncjo0GEU2zbaU"
-                  alt="About"
-                  style={{ width: "100%", height: "auto", display: "block" }}
-                />
-              </Box>
-              <Box
-                sx={{
-                  position: "absolute",
-                  bottom: -32,
-                  right: -32,
-                  bgcolor: "primary.main",
-                  p: 4,
-                  borderRadius: 4,
-                  maxWidth: 240,
-                  display: { xs: "none", md: "block" },
-                }}
-              >
-                <Typography
-                  variant="h6"
-                  sx={{ color: "white", lineHeight: 1.3 }}
-                >
-                  Có nhiều năm kinh nghiệm gìn giữ và phát triển đặc sản quê
-                  hương.
-                </Typography>
-              </Box>
-            </Box>
-          </Grid>
-          <Grid size={{ xs: 12, md: 6 }}>
+      {/* =========================================================================
+          4. SECTION: Ý KIẾN KHÁCH HÀNG (TESTIMONIALS)
+      ========================================================================= */}
+      <Box
+        sx={{
+          py: { xs: 10, md: 14 },
+          bgcolor: "#FAF7F0",
+          borderTop: "1px solid #E8DEC9",
+        }}
+      >
+        <Container maxWidth="xl">
+          <Box sx={{ textAlign: "center", maxWidth: 650, mx: "auto", mb: 8 }}>
             <Typography
               variant="caption"
               sx={{
-                fontWeight: 700,
-                color: "primary.main",
-                letterSpacing: "0.2em",
-                mb: 2,
+                fontWeight: 800,
+                textTransform: "uppercase",
+                letterSpacing: "0.1em",
+                color: "#92400E",
                 display: "block",
+                mb: 1,
               }}
             >
-              CÂU CHUYỆN CỦA CHÚNG TÔI
-            </Typography>
-            <Typography variant="h3" sx={{ mb: 4, lineHeight: 1.2 }}>
-              Chúng tôi cung cấp đặc sản sạch từ vùng quê Bắc Giang...
+              Đánh Giá Thực Tế
             </Typography>
             <Typography
-              variant="body1"
-              sx={{
-                color: "text.secondary",
-                mb: 5,
-                fontSize: "1.1rem",
-                lineHeight: 1.8,
-              }}
+              variant="h3"
+              className="font-serif"
+              sx={{ fontWeight: 800, color: "#1F1A16", mb: 2 }}
             >
-              Tư Hường Food được ra đời với khát vọng đưa những giá trị ẩm thực
-              truyền thống Việt Nam vươn xa. Chúng tôi không chỉ bán sản phẩm,
-              chúng tôi kể câu chuyện về sự cần cù của người nông dân Bắc Giang
-              và sự tinh túy của đất trời.
+              Ý Kiến Khách Hàng
             </Typography>
-            <Grid container spacing={4}>
-              <Grid size={{ xs: 6 }}>
-                <Typography variant="h4" sx={{ color: "primary.main", mb: 1 }}>
-                  20+
-                </Typography>
-                <Typography variant="body2" sx={{ color: "text.secondary" }}>
-                  Hộ nông dân liên kết
-                </Typography>
-              </Grid>
-              <Grid size={{ xs: 6 }}>
-                <Typography variant="h4" sx={{ color: "primary.main", mb: 1 }}>
-                  200+
-                </Typography>
-                <Typography variant="body2" sx={{ color: "text.secondary" }}>
-                  Khách hàng tin dùng
-                </Typography>
-              </Grid>
-            </Grid>
-          </Grid>
-        </Grid>
-      </Container>
-      {/* Testimonials */}
-      <Box sx={{ py: 12, bgcolor: "#f5f5f4" }}>
-        <Container maxWidth="lg">
-          <Box textAlign="center" mb={8}>
-            <Typography variant="h4" fontWeight="bold" gutterBottom>
-              Khách hàng nói gì?
-            </Typography>
-            <Typography color="text.secondary">
-              Hàng ngàn gia đình đã tin dùng sản phẩm của chúng tôi mỗi ngày.
+            <Typography variant="body1" sx={{ color: "#6B5A47" }}>
+              Sự hài lòng và an tâm của hàng ngàn gia đình chính là động lực để
+              Tư Hường Food gìn giữ chất lượng thật.
             </Typography>
           </Box>
 
           <Grid container spacing={4}>
-            {testimonials.map((item, index) => (
-              <Grid size={{ xs: 12, md: 4 }} key={index}>
-                <Card sx={{ borderRadius: 4, boxShadow: 2 }}>
-                  <CardContent>
-                    {/* Stars */}
-                    <Box mb={2}>{"★★★★★"}</Box>
+            {/* Review 1 */}
+            <Grid size={{ xs: 12, md: 4 }}>
+              <Box
+                sx={{
+                  bgcolor: "#ffffff",
+                  p: 4,
+                  borderRadius: 4,
+                  border: "1px solid #E8DEC9",
+                  height: "100%",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                }}
+              >
+                <Box>
+                  <Rating
+                    value={5}
+                    readOnly
+                    size="small"
+                    sx={{ color: "#D97706", mb: 2 }}
+                  />
+                  <Typography
+                    variant="body1"
+                    sx={{
+                      color: "#241F1A",
+                      lineHeight: 1.8,
+                      fontStyle: "italic",
+                      mb: 3,
+                    }}
+                  >
+                    "Mật ong sánh đặc, mở nắp ra là ngửi thấy mùi thơm hoa rừng
+                    rất rõ, không bị ngọt gắt như mật nuôi đường ngoài chợ. Tôi
+                    pha nước ấm uống mỗi sáng thấy rất êm họng."
+                  </Typography>
+                </Box>
+                <Box sx={{ pt: 2, borderTop: "1px solid #F2ECE1" }}>
+                  <Typography
+                    variant="subtitle2"
+                    sx={{ fontWeight: 800, color: "#92400E" }}
+                  >
+                    Chị Mai Lan
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: "#8E8272" }}>
+                    Khách hàng tại Hà Nội
+                  </Typography>
+                </Box>
+              </Box>
+            </Grid>
 
-                    <Typography
-                      variant="body2"
-                      sx={{ fontStyle: "italic", mb: 3 }}
-                      color="text.secondary"
-                    >
-                      "{item.content}"
-                    </Typography>
+            {/* Review 2 */}
+            <Grid size={{ xs: 12, md: 4 }}>
+              <Box
+                sx={{
+                  bgcolor: "#ffffff",
+                  p: 4,
+                  borderRadius: 4,
+                  border: "1px solid #E8DEC9",
+                  height: "100%",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                }}
+              >
+                <Box>
+                  <Rating
+                    value={5}
+                    readOnly
+                    size="small"
+                    sx={{ color: "#D97706", mb: 2 }}
+                  />
+                  <Typography
+                    variant="body1"
+                    sx={{
+                      color: "#241F1A",
+                      lineHeight: 1.8,
+                      fontStyle: "italic",
+                      mb: 3,
+                    }}
+                  >
+                    "Gia đình tôi dùng mật ong này quanh năm để ngâm đông trùng
+                    hạ thảo và chanh đào. Mật để cả mùa đông cũng không hề bị
+                    đóng đường hạt cát dưới đáy chai. Rất yên tâm."
+                  </Typography>
+                </Box>
+                <Box sx={{ pt: 2, borderTop: "1px solid #F2ECE1" }}>
+                  <Typography
+                    variant="subtitle2"
+                    sx={{ fontWeight: 800, color: "#92400E" }}
+                  >
+                    Anh Tuấn Kiệt
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: "#8E8272" }}>
+                    Khách hàng tại Bắc Ninh
+                  </Typography>
+                </Box>
+              </Box>
+            </Grid>
 
-                    <Box display="flex" alignItems="center" gap={2}>
-                      <Avatar>{item.initials}</Avatar>
-                      <Typography fontWeight="bold">{item.name}</Typography>
-                    </Box>
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
+            {/* Review 3 */}
+            <Grid size={{ xs: 12, md: 4 }}>
+              <Box
+                sx={{
+                  bgcolor: "#ffffff",
+                  p: 4,
+                  borderRadius: 4,
+                  border: "1px solid #E8DEC9",
+                  height: "100%",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                }}
+              >
+                <Box>
+                  <Rating
+                    value={5}
+                    readOnly
+                    size="small"
+                    sx={{ color: "#D97706", mb: 2 }}
+                  />
+                  <Typography
+                    variant="body1"
+                    sx={{
+                      color: "#241F1A",
+                      lineHeight: 1.8,
+                      fontStyle: "italic",
+                      mb: 3,
+                    }}
+                  >
+                    "Đóng gói chai thủy tinh rất cẩn thận, nhãn mác mộc mạc và
+                    sang trọng. Mình mua làm quà biếu đối tác dịp lễ, ai nhận
+                    cũng khen ngon và hỏi địa chỉ mua."
+                  </Typography>
+                </Box>
+                <Box sx={{ pt: 2, borderTop: "1px solid #F2ECE1" }}>
+                  <Typography
+                    variant="subtitle2"
+                    sx={{ fontWeight: 800, color: "#92400E" }}
+                  >
+                    Chị Thu Hằng
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: "#8E8272" }}>
+                    Khách hàng tại TP. Hồ Chí Minh
+                  </Typography>
+                </Box>
+              </Box>
+            </Grid>
           </Grid>
         </Container>
       </Box>
 
-      {/* Order Form */}
-      <Box sx={{ py: 16, px: 2 }} id="contact">
-        <Container maxWidth="md">
-          <Box
-            sx={{
-              p: { xs: 4, md: 8 },
-              borderRadius: "40px",
-              boxShadow: 5,
-              bgcolor: "#fafafa",
-            }}
-          >
-            <Box textAlign="center" mb={6}>
-              <Typography variant="h4" fontWeight="bold" gutterBottom>
-                Đặt hàng ngay hôm nay
-              </Typography>
-              <Typography color="text.secondary">
-                Để lại thông tin, chúng tôi sẽ liên hệ tư vấn và giao hàng tận
-                nơi.
-              </Typography>
-            </Box>
-
-            <Grid container spacing={3}>
-              <Grid size={{ xs: 12, md: 6 }}>
-                <TextField
-                  fullWidth
-                  label="Họ và tên"
-                  placeholder="Nguyễn Văn A"
-                />
-              </Grid>
-
-              <Grid size={{ xs: 12, md: 6 }}>
-                <TextField
-                  fullWidth
-                  label="Số điện thoại"
-                  placeholder="0123 456 789"
-                />
-              </Grid>
-
-              <Grid size={{ xs: 12 }}>
-                <TextField
-                  fullWidth
-                  label="Địa chỉ giao hàng"
-                  placeholder="Số nhà, tên đường..."
-                />
-              </Grid>
-
-              <Grid size={{ xs: 12 }}>
-                <TextField select fullWidth label="Chọn sản phẩm">
-                  <MenuItem value="honey1">Mật ong rừng</MenuItem>
-                  <MenuItem value="honey2">Mật ong hoa nhãn</MenuItem>
-                  <MenuItem value="noodle1">Mì chũ truyền thống</MenuItem>
-                  <MenuItem value="noodle2">Mì chũ khô cao cấp</MenuItem>
-                </TextField>
-              </Grid>
-
-              <Grid size={{ xs: 12 }}>
-                <Button
-                  fullWidth
-                  variant="contained"
-                  size="large"
-                  sx={{
-                    py: 2,
-                    borderRadius: 3,
-                    fontWeight: "bold",
-                  }}
-                >
-                  Xác nhận đặt hàng
-                </Button>
-              </Grid>
-            </Grid>
-          </Box>
-        </Container>
-      </Box>
-
-      {/* Scroll to top */}
-      <Button
-        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-        sx={{
-          position: "fixed",
-          bottom: 120,
-          right: 30,
-          borderRadius: "50%",
-          minWidth: 55,
-          height: 55,
-          boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-          bgcolor: "surfaceContainerHighest",
-          color: "primary.main",
-          "&:hover": {
-            bgcolor: "primary.main",
-            color: "white",
-            transform: "translateY(-5px)",
-          },
-          transition: "all 0.3s ease",
-        }}
-        variant="contained"
+      {/* =========================================================================
+          5. PRODUCT DETAIL MODAL
+      ========================================================================= */}
+      <Dialog
+        open={Boolean(selectedProduct)}
+        onClose={() => setSelectedProduct(null)}
+        maxWidth="md"
+        fullWidth
+        PaperProps={{ sx: { borderRadius: 4, p: 1, bgcolor: "#FDFBF7" } }}
       >
-        ↑
-      </Button>
-    </main>
+        {selectedProduct && (
+          <>
+            <DialogTitle
+              sx={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <Typography
+                variant="h6"
+                className="font-serif"
+                sx={{ fontWeight: 800, color: "#1F1A16" }}
+              >
+                {selectedProduct.name || selectedProduct.title}
+              </Typography>
+              <IconButton onClick={() => setSelectedProduct(null)}>
+                <CloseIcon size={20} />
+              </IconButton>
+            </DialogTitle>
+            <DialogContent dividers>
+              <Grid container spacing={4}>
+                <Grid size={{ xs: 12, md: 5 }}>
+                  <Box
+                    component="img"
+                    src={
+                      typeof selectedProduct.image === "string"
+                        ? selectedProduct.image
+                        : matong
+                    }
+                    alt={selectedProduct.name}
+                    sx={{
+                      width: "100%",
+                      borderRadius: 3,
+                      objectFit: "cover",
+                      height: 320,
+                    }}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, md: 7 }}>
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 1,
+                      mb: 1,
+                    }}
+                  >
+                    <Chip
+                      label="100% Nguyên Chất"
+                      size="small"
+                      sx={{
+                        bgcolor: "#FEF3C7",
+                        color: "#92400E",
+                        fontWeight: 700,
+                      }}
+                    />
+                    <Chip
+                      label="Đại Ngàn Sơn Động"
+                      size="small"
+                      sx={{
+                        bgcolor: "#E8DEC9",
+                        color: "#4A3E31",
+                        fontWeight: 600,
+                      }}
+                    />
+                  </Box>
+
+                  <Typography
+                    variant="h4"
+                    sx={{ fontWeight: 800, color: "#92400E", my: 1.5 }}
+                  >
+                    {formatPrice(selectedProduct.price)}
+                  </Typography>
+
+                  <Typography
+                    variant="body2"
+                    sx={{ color: "#4A3E31", lineHeight: 1.8, mb: 3 }}
+                  >
+                    {selectedProduct.description ||
+                      "Mật thu hoạch từ đa dạng các loài hoa rừng tự nhiên. Vị ngọt êm, hậu vị thanh, màu hổ phách đẹp mắt. Độ ẩm thấp, sánh đặc tự nhiên, giàu kháng thể và khoáng chất."}
+                  </Typography>
+
+                  <Box
+                    sx={{
+                      p: 2,
+                      bgcolor: "#FAF7F0",
+                      borderRadius: 2.5,
+                      mb: 3,
+                      border: "1px solid #E8DEC9",
+                    }}
+                  >
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        fontWeight: 800,
+                        color: "#92400E",
+                        textTransform: "uppercase",
+                        display: "block",
+                        mb: 0.5,
+                      }}
+                    >
+                      Hướng Dẫn Bảo Quản:
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: "#6B5A47" }}>
+                      Để nơi thoáng mát, tránh ánh nắng trực tiếp, không cần bảo
+                      quản trong tủ lạnh để tránh mật kết tinh cơ học.
+                    </Typography>
+                  </Box>
+
+                  <Button
+                    fullWidth
+                    variant="contained"
+                    size="large"
+                    startIcon={<ShoppingBag size={18} />}
+                    onClick={(e) => handleAddToCart(selectedProduct, e)}
+                    sx={{
+                      bgcolor: "#92400E",
+                      color: "#fff",
+                      fontWeight: 800,
+                      py: 1.5,
+                      borderRadius: 2.5,
+                      "&:hover": { bgcolor: "#78350F" },
+                    }}
+                  >
+                    Thêm Vào Giỏ Hàng
+                  </Button>
+                </Grid>
+              </Grid>
+            </DialogContent>
+          </>
+        )}
+      </Dialog>
+
+      {/* Global Toast */}
+      <Snackbar
+        open={toast.open}
+        autoHideDuration={3000}
+        onClose={() => setToast({ ...toast, open: false })}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+      >
+        <Alert
+          severity={toast.severity}
+          sx={{ borderRadius: 2.5, fontWeight: 700 }}
+        >
+          {toast.message}
+        </Alert>
+      </Snackbar>
+    </Box>
   );
 };

@@ -14,6 +14,8 @@ import { Chatbot } from "./components/Chatbot";
 import { Login } from "./pages/auth/LoginApp";
 import { Register } from "./pages/auth/Register";
 import { Orders } from "./pages/orders/Orders";
+import { AddressManagement } from "./pages/account/AddressManagement";
+import { Dashboard, AdminRoute } from "./pages/dashboard";
 
 function App() {
   return (
@@ -26,8 +28,35 @@ function App() {
         <Route path="/about" element={<AboutUs />} />
         <Route path="/contact" element={<ContactSection />} />
         <Route path="/carts" element={<Cart />} />
+        <Route path="/checkout" element={<Cart />} />
         <Route path="/orders" element={<Orders />} />
         <Route path="/account/orders" element={<Orders />} />
+        <Route path="/addresses" element={<AddressManagement />} />
+        <Route path="/account/addresses" element={<AddressManagement />} />
+        <Route
+          path="/dashboard"
+          element={
+            <AdminRoute>
+              <Dashboard />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <AdminRoute>
+              <Dashboard />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/portal"
+          element={
+            <AdminRoute>
+              <Dashboard />
+            </AdminRoute>
+          }
+        />
         <Route path="/auth/login" element={<Login />} />
         <Route path="/auth/register" element={<Register />} />
       </Routes>
